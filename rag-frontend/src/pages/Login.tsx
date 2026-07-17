@@ -1,0 +1,131 @@
+import React, { useState, FormEvent, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Database, Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import { useAuthStore } from '../store/authStore.js';
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { login, error, clearError, isLoading, isAuthenticated } = useAuthStore();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // If already authenticated, redirect to home
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/');
+    }
+  }, [isAuthenticated, navigate]);
+
+  // Clear errors when navigating away or loading the screen
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return;
+    const success = await login(email, password);
+    if (success) {
+      navigate('/');
+    }
+  };
+
+  const isTokenExpired = searchParams.get('expired') === 'true';
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted/20 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md space-y-8 bg-card border rounded-2xl p-6 md:p-8 shadow-lg">
+        {/* Header */}
+        <div className="flex flex-col items-center justify-center text-center">
+          <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 mb-3 animate-pulse-slow">
+            <Database className="h-8 w-8" />
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Welcome back</h2>
+          <p className="text-sm text-muted-foreground mt-1.5">
+            Log in to manage your RAG database
+          </p>
+        </div>
+
+        {/* Info/Warning Banner */}
+        {isTokenExpired && (
+          <div className="flex items-center gap-2 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 p-3 rounded-lg animate-pulse">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Session expired. Please log in again to continue.</span>
+          </div>
+        )}
+
+        {/* Error Banner */}
+        {error && (
+          <div className="flex items-center gap-2 text-xs bg-destructive/10 border border-destructive/20 text-destructive p-3 rounded-lg">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Login Form */}
+        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider" htmlFor="email">
+              Email Address
+            </label>
+            <div className="flex items-center gap-2 border bg-muted/20 rounded-xl px-3 py-2 w-full focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20 transition-all">
+              <Mail className="h-4 w-4 text-muted-foreground" />
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="bg-transparent border-0 outline-none text-sm w-full text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider" htmlFor="password">
+              Password
+            </label>
+            <div className="flex items-center gap-2 border bg-muted/20 rounded-xl px-3 py-2 w-full focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20 transition-all">
+              <Lock className="h-4 w-4 text-muted-foreground" />
+              <input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="bg-transparent border-0 outline-none text-sm w-full text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+          </div>
+
+          {/* Submit Trigger */}
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex items-center justify-center gap-2 w-full bg-primary hover:bg-primary/95 text-primary-foreground font-semibold px-4 py-2.5 rounded-xl shadow-md transition-colors disabled:bg-muted disabled:text-muted-foreground text-sm"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Signing in...
+              </>
+            ) : (
+              'Sign in'
+            )}
+          </button>
+        </form>
+
+        {/* Footer Navigation */}
+        <p className="text-center text-xs text-muted-foreground">
+          Don't have an account?{' '}
+          <Link to="/signup" className="text-primary hover:underline font-medium">
+            Sign up
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
